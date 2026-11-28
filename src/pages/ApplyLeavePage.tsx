@@ -102,9 +102,10 @@ const ApplyLeavePage = ({ onClose }: { onClose: () => void }) => {
   const endSession = form.watch("toSession");
   const messageValue = form.watch("message") || "";
 
-  // OD and LWP are informative-only - they're never accrued/allotted, so there's no real
-  // balance to check against (same assumption the Android app's hasNoBalanceConcept makes).
-  const hasNoBalanceConcept = type === "OD" || type === "LWP";
+  // LWP is informative-only - it's never accrued/allotted, so there's no real balance to check
+  // against. OD now has its own monthly-cap concept (see the balance pill below and the backend's
+  // helper/odLimit.js) instead of being a no-balance type.
+  const hasNoBalanceConcept = type === "LWP";
 
   const handleGetUrl = (value: string) => {
     const urlMap: Record<string, string> = {
@@ -198,8 +199,13 @@ const ApplyLeavePage = ({ onClose }: { onClose: () => void }) => {
       };
     }
 
+    // OD's cap is per calendar month (see the balance pill), while currentBooking here is the
+    // total across the whole selected range - which can span more than one month - so this simple
+    // single-number comparison doesn't apply to it. The backend validates each touched month
+    // before saving anything and returns a precise error if any month is short on room.
     if (
       type !== "ACL" &&
+      type !== "OD" &&
       !hasNoBalanceConcept &&
       getLeaveCalculateData?.data?.currentBooking > getLeaveBalanceData?.leaveBalance?.balance
     ) {
@@ -288,6 +294,17 @@ const ApplyLeavePage = ({ onClose }: { onClose: () => void }) => {
                     </p>
                     {getLeaveBalanceLoading ? (
                       <DotLoading />
+                    ) : type === "OD" ? (
+                      getLeaveBalanceData?.leaveBalance?.exempted ? (
+                        <p className="text-xl font-bold text-[#006064] leading-none">Unlimited</p>
+                      ) : (
+                        <p className="text-xl font-bold text-[#006064] leading-none">
+                          {balance}
+                          <span className="text-xs font-normal text-[#00838f] ml-1">
+                            of {getLeaveBalanceData?.leaveBalance?.limit ?? 5} left this month
+                          </span>
+                        </p>
+                      )
                     ) : hasNoBalanceConcept ? (
                       <p className="text-xl font-bold text-[#006064] leading-none">No limit</p>
                     ) : (

@@ -131,7 +131,12 @@ function CreatePreApprovalModal({ onClose, onCreated }: { onClose: () => void; o
     try {
       const emp = await lookupEmployeeByCode(code);
       setEmpLookup({ status: "found", data: emp });
-      set("personToMeet", emp.fullName);
+      // The ESS app's own list query filters on person_to_meet = the employee's emp code
+      // (APP/visitorPreApproval.js) - storing the resolved name here instead meant a
+      // web-created pass never matched and was invisible in the app. The confirmation
+      // card below reads from empLookup.data, not this field, so the receptionist still
+      // sees the resolved name/department - only the persisted value changes.
+      set("personToMeet", code);
       set("deptName", emp.department || "");
     } catch {
       setEmpLookup({ status: "not-found" });
